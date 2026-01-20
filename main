@@ -1,0 +1,64 @@
+import json
+from datetime import datetime
+
+STATE_FILE = "state.json"
+
+def load_state():
+    try:
+        with open(STATE_FILE) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {
+            "date": str(datetime.now().date()),
+            "daily_nutrition": {
+                "total_calories": 0,
+                "total_protein": 0
+            },
+            "nudges_sent": []
+        }
+
+def save_state(state):
+    with open(STATE_FILE, "w") as f:
+        json.dump(state, f, indent=2)
+
+def parse_meal(text):
+    # HARD-CODED ON PURPOSE (demo-first)
+    return {
+        "meal_type": "lunch",
+        "total_calories": 450,
+        "total_protein": 30,
+        "confidence": "low"
+    }
+
+def update_state(state, meal):
+    state["daily_nutrition"]["total_calories"] += meal["total_calories"]
+    state["daily_nutrition"]["total_protein"] += meal["total_protein"]
+
+def check_low_protein(state):
+    protein = state["daily_nutrition"]["total_protein"]
+    if protein < 40:
+        return True
+    return False
+
+def main():
+    print("Log a meal (e.g. 'lunch: chicken and rice')")
+    user_input = input("> ")
+
+    state = load_state()
+
+    meal = parse_meal(user_input)
+    update_state(state, meal)
+
+    if check_low_protein(state):
+        print(
+            f"🔔 You're at {state['daily_nutrition']['total_protein']}g protein so far. "
+            "A protein-rich meal could help hit your target 💪"
+        )
+
+    save_state(state)
+
+    print("\nCurrent state:")
+    print(json.dumps(state, indent=2))
+
+if __name__ == "__main__":
+    main()
